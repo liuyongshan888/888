@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>捉老二 - 联网纸牌游戏</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #0d3b1e, #1a5f23);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            border-bottom: 3px solid #f8c143;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.5);
+            margin-bottom: 10px;
+            color: #f8c143;
+        }
+        
+        .game-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 900px) {
+            .game-area {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .panel {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            color: #f8c143;
+            margin-bottom: 15px;
+            text-align: center;
+            border-bottom: 2px solid #f8c143;
+            padding-bottom: 10px;
+        }
+        
+        .player {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .player.active {
+            background: rgba(248, 193, 67, 0.2);
+            box-shadow: 0 0 15px rgba(248, 193, 67, 0.5);
+            border: 2px solid #f8c143;
+        }
+        
+        .player-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .player-cards {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            min-height: 80px;
+            justify-content: center;
+        }
+        
+        .card {
+            width: 60px;
+            height: 90px;
+            background: #fff;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 5px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+        
+        .card.selected {
+            transform: translateY(-10px);
+            box-shadow: 0 0 15px rgba(248, 193, 67, 0.8);
+        }
+        
+        .card.red {
+            color: #d32f2f;
+            border: 2px solid #d32f2f;
+        }
+        
+        .card.black {
+            color: #333;
+            border: 2px solid #333;
+        }
+        
+        .card.joker {
+            background: linear-gradient(135deg, #d32f2f, #1976d2);
+            color: white;
+            font-weight: bold;
+        }
+        
+        .card-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .card-suit {
+            font-size: 1.5rem;
+            text-align: center;
+        }
+        
+        .card-corner {
+            font-size: 0.9rem;
+            position: absolute;
+        }
+        
+        .top-left {
+            top: 3px;
+            left: 5px;
+        }
+        
+        .bottom-right {
+            bottom: 3px;
+            right: 5px;
+            transform: rotate(180deg);
+        }
+        
+        .public-cards {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            min-height: 150px;
+            margin-top: 20px;
+        }
+        
+        .public-card {
+            width: 80px;
+            height: 120px;
+            background: #fff;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 8px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .public-card.face-down {
+            background: linear-gradient(135deg, #c62828, #d32f2f);
+            color: white;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        
+        .round-info {
+            display: flex;
+            justify-content: space-between;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .round-item {
+            text-align: center;
+            flex: 1;
+        }
+        
+        .round-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #f8c143;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(to right, #f8c143, #e6a020);
+            color: #1a5f23;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+            background: linear-gradient(to right, #ffd166, #f8c143);
+        }
+        
+        button:disabled {
+            background: #999;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .game-log {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            height: 150px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .scores {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .score-item {
+            background: rgba(248, 193, 67, 0.2);
+            border-radius: 10px;
+            padding: 10px 20px;
+            text-align: center;
+            min-width: 150px;
+        }
+        
+        .score-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #f8c143;
+        }
+        
+        .connection-status {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            border-radius: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            font-weight: bold;
+        }
+        
+        .connected {
+            color: #4CAF50;
+        }
+        
+        .disconnected {
+            color: #F44336;
+        }
+        
+        .lobby-screen {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        input, select {
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: none;
+            background: rgba(255, 255, 255, 0.9);
+            font-size: 1rem;
+        }
+        
+        .room-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .room-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .room-card:hover {
+            background: rgba(248, 193, 67, 0.2);
+        }
+        
+        .rules-container {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .rules-container h3 {
+            color: #f8c143;
+            margin-bottom: 10px;
+        }
+        
+        .rules-container ul {
+            padding-left: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .rules-container li {
+            margin-bottom: 8px;
+        }
+        
+        .game-status {
+            text-align: center;
+            font-size: 1.2rem;
+            margin: 10px 0;
+            color: #f8c143;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="connection-status connected">已连接</div>
+        
+        <header>
+            <h1>捉老二 - 联网纸牌游戏</h1>
+            <p>三人实时对战 - 避免成为第二名！</p>
+        </header>
+        
+        <!-- 游戏大厅 -->
+        <div id="lobby-screen" class="panel">
+            <h2 class="section-title">游戏大厅</h2>
+            
+            <div class="lobby-screen">
+                <div class="input-group">
+                    <label>玩家名称</label>
+                    <input type="text" id="player-name" value="玩家" placeholder="输入您的玩家名称">
+                </div>
+                
+                <div class="controls">
+                    <button id="create-room-btn">创建新房间</button>
+                </div>
+                
+                <div class="input-group">
+                    <label>输入房间ID加入游戏</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="room-id" placeholder="输入房间ID">
+                        <button id="join-room-btn">加入房间</button>
+                    </div>
+                </div>
+                
+                <div>
+                    <h3>当前在线房间</h3>
+                    <div class="room-list" id="room-list">
+                        <div class="room-card">
+                            <div>房间ID: ROOM-1234</div>
+                            <div>玩家: 2/3</div>
+                            <div>状态: 等待玩家加入</div>
+                        </div>
+                        <div class="room-card">
+                            <div>房间ID: ROOM-5678</div>
+                            <div>玩家: 1/3</div>
+                            <div>状态: 等待玩家加入</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="rules-container">
+                    <h3>游戏规则说明</h3>
+                    <ul>
+                        <li>游戏需要3名玩家参与，共进行5轮</li>
+                        <li>开局发三张明牌和一张暗牌的公牌</li>
+                        <li>每人发5张手牌，每次出两张牌</li>
+                        <li>用出的两张牌和公牌炸金花比大小</li>
+                        <li>排名第二的玩家为输家</li>
+                        <li>第一轮不抽牌，第五轮比剩余三张手牌大小</li>
+                        <li>含王的豹子为假炸，强度仅低于真豹子</li>
+                        <li>第二名需向第一名和第三名支付积分</li>
+                    </ul>
+                    <p><strong>牌型大小顺序：</strong> 真豹子 > 假豹子 > 同花顺 > 同花 > 顺子 > 对子 > 单张</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 游戏房间 -->
+        <div id="room-screen" class="panel" style="display: none;">
+            <h2 class="section-title">游戏房间 <span id="room-id-display">ROOM-1234</span></h2>
+            
+            <div class="game-status">等待其他玩家加入...</div>
+            
+            <div id="players-container">
+                <div class="player">
+                    <div class="player-name">
+                        <span>玩家1 (你)</span>
+                        <span>👑 房主</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <button id="start-game-btn" disabled>开始游戏</button>
+                <button id="leave-room-btn">离开房间</button>
+            </div>
+        </div>
+        
+        <!-- 游戏界面 -->
+        <div id="game-screen" class="panel" style="display: none;">
+            <h2 class="section-title">捉老二 - 第<span id="current-round">1</span>轮</h2>
+            
+            <div class="round-info">
+                <div class="round-item">
+                    <div>当前轮次</div>
+                    <div class="round-number">1/5</div>
+                </div>
+                <div class="round-item">
+                    <div>基础分</div>
+                    <div class="round-number">1</div>
+                </div>
+                <div class="round-item">
+                    <div>状态</div>
+                    <div>等待出牌</div>
+                </div>
+            </div>
+            
+            <div class="game-area">
+                <div class="panel">
+                    <h3 class="section-title">玩家</h3>
+                    <div id="game-players">
+                        <div class="player active">
+                            <div class="player-name">
+                                <span>玩家1 (你)</span>
+                                <span>积分: 0</span>
+                            </div>
+                            <div class="player-cards">
+                                <div class="card red">
+                                    <div class="card-corner top-left">♥<br>10</div>
+                                    <div class="card-suit">♥</div>
+                                    <div class="card-corner bottom-right">♥<br>10</div>
+                                </div>
+                                <div class="card black">
+                                    <div class="card-corner top-left">♠<br>A</div>
+                                    <div class="card-suit">♠</div>
+                                    <div class="card-corner bottom-right">♠<br>A</div>
+                                </div>
+                                <div class="card red">
+                                    <div class="card-corner top-left">♦<br>7</div>
+                                    <div class="card-suit">♦</div>
+                                    <div class="card-corner bottom-right">♦<br>7</div>
+                                </div>
+                                <div class="card black">
+                                    <div class="card-corner top-left">♣<br>K</div>
+                                    <div class="card-suit">♣</div>
+                                    <div class="card-corner bottom-right">♣<br>K</div>
+                                </div>
+                                <div class="card joker">
+                                    <div class="card-corner top-left">★<br>王</div>
+                                    <div class="card-suit">王</div>
+                                    <div class="card-corner bottom-right">★<br>王</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="player">
+                            <div class="player-name">
+                                <span>玩家2</span>
+                                <span>积分: 0</span>
+                            </div>
+                            <div class="player-cards">
+                                <div class="card back">?</div>
+                                <div class="card back">?</div>
+                                <div class="card back">?</div>
+                                <div class="card back">?</div>
+                                <div class="card back">?</div>
+                            </div>
+                        </div>
+                        
+                        <div class="player">
+                            <div class="player-name">
+                                <span>玩家3</span>
+                                <span>积分: 0</span>
+                            </div>
+                            <div class="player-cards">
+                                <div class="card back">?</div>
+                                <div class="card back">?</div>
+                                <div class="card back">?</div>
+                                <div class="card back">?</div>
+                                <div class="card back">?</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <h3 class="section-title">公牌</h3>
+                    <div class="public-cards">
+                        <div class="public-card red">
+                            <div class="card-corner top-left">♥<br>Q</div>
+                            <div class="card-suit">♥</div>
+                            <div class="card-corner bottom-right">♥<br>Q</div>
+                        </div>
+                        <div class="public-card black">
+                            <div class="card-corner top-left">♠<br>9</div>
+                            <div class="card-suit">♠</div>
+                            <div class="card-corner bottom-right">♠<br>9</div>
+                        </div>
+                        <div class="public-card red">
+                            <div class="card-corner top-left">♦<br>K</div>
+                            <div class="card-suit">♦</div>
+                            <div class="card-corner bottom-right">♦<br>K</div>
+                        </div>
+                        <div class="public-card face-down">?</div>
+                    </div>
+                    
+                    <div class="scores">
+                        <div class="score-item">
+                            <div>第一名</div>
+                            <div class="score-value">+1</div>
+                        </div>
+                        <div class="score-item">
+                            <div>第二名</div>
+                            <div class="score-value">-2</div>
+                        </div>
+                        <div class="score-item">
+                            <div>第三名</div>
+                            <div class="score-value">+1</div>
+                        </div>
+                    </div>
+                    
+                    <div class="controls">
+                        <button id="play-cards-btn">出牌 (2张)</button>
+                        <button id="draw-cards-btn" disabled>抽牌</button>
+                        <button id="compare-btn" disabled>比大小</button>
+                        <button id="next-round-btn" disabled>下一轮</button>
+                    </div>
+                    
+                    <div class="game-log">
+                        <div class="log-entry">【系统】游戏开始！第一轮基础分1分</div>
+                        <div class="log-entry">【系统】你抽到5张手牌</div>
+                        <div class="log-entry">【系统】请选择2张牌出牌</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏状态管理
+        const gameState = {
+            playerName: "玩家" + Math.floor(Math.random() * 1000),
+            roomId: "",
+            isHost: false,
+            players: [],
+            currentScreen: "lobby",
+            gameData: null
+        };
+        
+        // DOM元素引用
+        const elements = {
+            lobbyScreen: document.getElementById("lobby-screen"),
+            roomScreen: document.getElementById("room-screen"),
+            gameScreen: document.getElementById("game-screen"),
+            playerNameInput: document.getElementById("player-name"),
+            roomIdInput: document.getElementById("room-id"),
+            createRoomBtn: document.getElementById("create-room-btn"),
+            joinRoomBtn: document.getElementById("join-room-btn"),
+            roomList: document.getElementById("room-list"),
+            roomIdDisplay: document.getElementById("room-id-display"),
+            playersContainer: document.getElementById("players-container"),
+            startGameBtn: document.getElementById("start-game-btn"),
+            leaveRoomBtn: document.getElementById("leave-room-btn"),
+            gamePlayers: document.getElementById("game-players"),
+            currentRound: document.getElementById("current-round"),
+            playCardsBtn: document.getElementById("play-cards-btn"),
+            drawCardsBtn: document.getElementById("draw-cards-btn"),
+            compareBtn: document.getElementById("compare-btn"),
+            nextRoundBtn: document.getElementById("next-round-btn")
+        };
+        
+        // 初始化游戏
+        function initGame() {
+            // 设置玩家名称
+            elements.playerNameInput.value = gameState.playerName;
+            
+            // 事件监听
+            elements.createRoomBtn.addEventListener("click", createRoom);
+            elements.joinRoomBtn.addEventListener("click", joinRoom);
+            elements.startGameBtn.addEventListener("click", startGame);
+            elements.leaveRoomBtn.addEventListener("click", leaveRoom);
+            elements.playCardsBtn.addEventListener("click", playCards);
+            elements.drawCardsBtn.addEventListener("click", drawCards);
+            elements.compareBtn.addEventListener("click", compareHands);
+            elements.nextRoundBtn.addEventListener("click", nextRound);
+            
+            // 模拟房间列表
+            updateRoomList();
+        }
+        
+        // 更新房间列表
+        function updateRoomList() {
+            elements.roomList.innerHTML = `
+                <div class="room-card" onclick="joinRoomById('ROOM-${Math.floor(1000 + Math.random() * 9000)}')">
+                    <div>房间ID: ROOM-${Math.floor(1000 + Math.random() * 9000)}</div>
+                    <div>玩家: ${Math.floor(1 + Math.random() * 2)}/3</div>
+                    <div>状态: 等待玩家加入</div>
+                </div>
+                <div class="room-card" onclick="joinRoomById('ROOM-${Math.floor(1000 + Math.random() * 9000)}')">
+                    <div>房间ID: ROOM-${Math.floor(1000 + Math.random() * 9000)}</div>
+                    <div>玩家: ${Math.floor(1 + Math.random() * 2)}/3</div>
+                    <div>状态: 等待玩家加入</div>
+                </div>
+            `;
+        }
+        
+        // 通过ID加入房间
+        function joinRoomById(roomId) {
+            elements.roomIdInput.value = roomId;
+            joinRoom();
+        }
+        
+        // 创建房间
+        function createRoom() {
+            gameState.playerName = elements.playerNameInput.value || gameState.playerName;
+            gameState.roomId = "ROOM-" + Math.floor(1000 + Math.random() * 9000);
+            gameState.isHost = true;
+            
+            // 添加玩家自己
+            gameState.players = [{
+                id: "player1",
+                name: gameState.playerName,
+                isHost: true,
+                score: 0
+            }];
+            
+            // 切换到房间界面
+            switchToRoomScreen();
+            
+            // 模拟网络请求
+            setTimeout(() => {
+                // 模拟其他玩家加入
+                gameState.players.push({
+                    id: "player2",
+                    name: "玩家" + Math.floor(Math.random() * 1000),
+                    isHost: false,
+                    score: 0
+                });
+                
+                updateRoomPlayers();
+            }, 2000);
+        }
+        
+        // 加入房间
+        function joinRoom() {
+            gameState.playerName = elements.playerNameInput.value || gameState.playerName;
+            gameState.roomId = elements.roomIdInput.value;
+            
+            if (!gameState.roomId) {
+                alert("请输入房间ID");
+                return;
+            }
+            
+            gameState.isHost = false;
+            
+            // 模拟加入房间
+            gameState.players = [
+                {
+                    id: "player1",
+                    name: "房主玩家",
+                    isHost: true,
+                    score: 0
+                },
+                {
+                    id: "player2",
+                    name: gameState.playerName,
+                    isHost: false,
+                    score: 0
+                }
+            ];
+            
+            // 切换到房间界面
+            switchToRoomScreen();
+            
+            // 模拟网络请求
+            setTimeout(() => {
+                // 模拟另一个玩家加入
+                gameState.players.push({
+                    id: "player3",
+                    name: "玩家" + Math.floor(Math.random() * 1000),
+                    isHost: false,
+                    score: 0
+                });
+                
+                updateRoomPlayers();
+            }, 1500);
+        }
+        
+        // 切换到房间界面
+        function switchToRoomScreen() {
+            elements.lobbyScreen.style.display = "none";
+            elements.roomScreen.style.display = "block";
+            elements.gameScreen.style.display = "none";
+            
+            elements.roomIdDisplay.textContent = gameState.roomId;
+            updateRoomPlayers();
+        }
+        
+        // 更新房间玩家列表
+        function updateRoomPlayers() {
+            elements.playersContainer.innerHTML = "";
+            
+            gameState.players.forEach(player => {
+                const playerEl = document.createElement("div");
+                playerEl.className = "player";
+                playerEl.innerHTML = `
+                    <div class="player-name">
+                        <span>${player.name} ${player.id === "player2" ? "(你)" : ""}</span>
+                        ${player.isHost ? "<span>👑 房主</span>" : ""}
+                    </div>
+                `;
+                elements.playersContainer.appendChild(playerEl);
+            });
+            
+            // 如果是房主且玩家数>=3，启用开始游戏按钮
+            elements.startGameBtn.disabled = !(gameState.isHost && gameState.players.length >= 3);
+        }
+        
+        // 离开房间
+        function leaveRoom() {
+            gameState.players = [];
+            switchToLobbyScreen();
+        }
+        
+        // 切换到大厅界面
+        function switchToLobbyScreen() {
+            elements.lobbyScreen.style.display = "block";
+            elements.roomScreen.style.display = "none";
+            elements.gameScreen.style.display = "none";
+            updateRoomList();
+        }
+        
+        // 开始游戏
+        function startGame() {
+            if (gameState.players.length < 3) {
+                alert("需要至少3名玩家才能开始游戏");
+                return;
+            }
+            
+            // 切换到游戏界面
+            elements.lobbyScreen.style.display = "none";
+            elements.roomScreen.style.display = "none";
+            elements.gameScreen.style.display = "block";
+            
+            // 初始化游戏数据
+            initializeGameData();
+        }
+        
+        // 初始化游戏数据
+        function initializeGameData() {
+            // 创建一副牌
+            const suits = ["spade", "heart", "diamond", "club"];
+            const values = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+            let deck = [];
+            
+            // 添加普通牌
+            suits.forEach(suit => {
+                values.forEach(value => {
+                    deck.push({ suit, value });
+                });
+            });
+            
+            // 添加王牌
+            deck.push({ suit: "joker", value: 0 });
+            
+            // 洗牌
+            shuffleArray(deck);
+            
+            // 发公牌：3明1暗
+            const publicCards = deck.splice(0, 4);
+            
+            // 发手牌：每人5张
+            const playersWithHands = gameState.players.map((player, index) => {
+                return {
+                    ...player,
+                    hand: deck.splice(0, 5),
+                    isActive: index === 0,
+                    playedCards: []
+                };
+            });
+            
+            gameState.gameData = {
+                round: 1,
+                players: playersWithHands,
+                publicCards: publicCards,
+                currentPlayerIndex: 0,
+                selectedCards: [],
+                gameLogs: [
+                    `【系统】游戏开始！第一轮基础分1分`,
+                    `【系统】房间 ${gameState.roomId} 游戏开始`,
+                    `【系统】${playersWithHands[0].name} 先出牌`
+                ]
+            };
+            
+            renderGame();
+        }
+        
+        // 洗牌算法
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+        
+        // 渲染游戏界面
+        function renderGame() {
+            if (!gameState.gameData) return;
+            
+            const gameData = gameState.gameData;
+            elements.currentRound.textContent = gameData.round;
+            
+            // 渲染玩家区域
+            elements.gamePlayers.innerHTML = "";
+            gameData.players.forEach(player => {
+                const playerEl = document.createElement("div");
+                playerEl.className = `player ${player.isActive ? "active" : ""}`;
+                playerEl.innerHTML = `
+                    <div class="player-name">
+                        <span>${player.name} ${player.id === "player2" ? "(你)" : ""}</span>
+                        <span>积分: ${player.score}</span>
+                    </div>
+                    <div class="player-cards">
+                        ${renderPlayerCards(player)}
+                    </div>
+                `;
+                elements.gamePlayers.appendChild(playerEl);
+            });
+            
+            // 更新游戏日志
+            const gameLog = document.querySelector(".game-log");
+            gameLog.innerHTML = gameData.gameLogs.map(log => 
+                `<div class="log-entry">${log}</div>`
+            ).join("");
+            
+            // 更新按钮状态
+            updateButtonStates();
+        }
+        
+        // 渲染玩家手牌
+        function renderPlayerCards(player) {
+            if (player.id === "player2") {
+                // 当前玩家 - 显示所有牌
+                return player.hand.map(card => renderCard(card, true)).join("");
+            } else {
+                // 其他玩家 - 显示背面
+                return player.hand.map(() => 
+                    `<div class="card back">?</div>`
+                ).join("");
+            }
+        }
+        
+        // 渲染单张牌
+        function renderCard(card, isSelectable = false) {
+            const isRed = card.suit === "heart" || card.suit === "diamond";
+            const isJoker = card.suit === "joker";
+            const suitSymbol = getSuitSymbol(card.suit);
+            const valueDisplay = card.value === 1 ? "A" : 
+                                card.value === 11 ? "J" : 
+                                card.value === 12 ? "Q" : 
+                                card.value === 13 ? "K" : card.value;
+            
+            return `
+                <div class="card ${isRed ? "red" : "black"} ${isJoker ? "joker" : ""}">
+                    <div class="card-corner top-left">
+                        ${isJoker ? "★" : `${suitSymbol}<br>${valueDisplay}`}
+                    </div>
+                    ${!isJoker ? `<div class="card-suit">${suitSymbol}</div>` : ""}
+                    <div class="card-corner bottom-right">
+                        ${isJoker ? "★" : `${suitSymbol}<br>${valueDisplay}`}
+                    </div>
+                </div>
+            `;
+        }
+        
+        // 获取花色符号
+        function getSuitSymbol(suit) {
+            switch(suit) {
+                case "spade": return "♠";
+                case "heart": return "♥";
+                case "diamond": return "♦";
+                case "club": return "♣";
+                default: return "";
+            }
+        }
+        
+        // 更新按钮状态
+        function updateButtonStates() {
+            const gameData = gameState.gameData;
+            if (!gameData) return;
+            
+            const currentPlayer = gameData.players[gameData.currentPlayerIndex];
+            const isCurrentPlayer = currentPlayer.id === "player2";
+            
+            // 出牌按钮
+            elements.playCardsBtn.disabled = !isCurrentPlayer || gameData.selectedCards.length !== 2;
+            
+            // 抽牌按钮
+            elements.drawCardsBtn.disabled = !isCurrentPlayer || 
+                gameData.round === 1 || 
+                gameData.round === 5;
+            
+            // 比大小按钮
+            elements.compareBtn.disabled = !gameData.players.every(p => p.playedCards.length === 2);
+            
+            // 下一轮按钮
+            elements.nextRoundBtn.disabled = gameData.round >= 5;
+        }
+        
+        // 出牌
+        function playCards() {
+            const gameData = gameState.gameData;
+            if (!gameData || gameData.selectedCards.length !== 2) return;
+            
+            const currentPlayer = gameData.players[gameData.currentPlayerIndex];
+            
+            // 记录出牌
+            currentPlayer.playedCards = [...gameData.selectedCards];
+            
+            // 从手牌中移除
+            currentPlayer.hand = currentPlayer.hand.filter(card => 
+                !gameData.selectedCards.includes(card)
+            );
+            
+            // 添加到游戏日志
+            gameData.gameLogs.unshift(
+                `【${currentPlayer.name}】出牌: ${gameData.selectedCards.map(card => 
+                    card.suit === "joker" ? "王" : 
+                    `${getSuitSymbol(card.suit)}${card.value === 1 ? "A" : 
+                    card.value === 11 ? "J" : 
+                    card.value === 12 ? "Q" : 
+                    card.value === 13 ? "K" : card.value}`
+                ).join(", ")}`
+            );
+            
+            // 清空选择
+            gameData.selectedCards = [];
+            
+            // 切换到下一个玩家
+            currentPlayer.isActive = false;
+            gameData.currentPlayerIndex = (gameData.currentPlayerIndex + 1) % gameData.players.length;
+            gameData.players[gameData.currentPlayerIndex].isActive = true;
+            
+            // 添加到游戏日志
+            gameData.gameLogs.unshift(
+                `【系统】轮到 ${gameData.players[gameData.currentPlayerIndex].name} 出牌`
+            );
+            
+            renderGame();
+        }
+        
+        // 抽牌
+        function drawCards() {
+            const gameData = gameState.gameData;
+            if (!gameData) return;
+            
+            const currentPlayer = gameData.players[gameData.currentPlayerIndex];
+            
+            // 模拟抽牌
+            const suits = ["spade", "heart", "diamond", "club"];
+            const newCards = [
+                { suit: suits[Math.floor(Math.random() * 4)], value: Math.floor(Math.random() * 13) + 1 },
+                { suit: suits[Math.floor(Math.random() * 4)], value: Math.floor(Math.random() * 13) + 1 }
+            ];
+            
+            currentPlayer.hand.push(...newCards);
+            
+            // 添加到游戏日志
+            gameData.gameLogs.unshift(
+                `【${currentPlayer.name}】抽了两张牌`
+            );
+            
+            // 切换到下一个玩家
+            currentPlayer.isActive = false;
+            gameData.currentPlayerIndex = (gameData.currentPlayerIndex + 1) % gameData.players.length;
+            gameData.players[gameData.currentPlayerIndex].isActive = true;
+            
+            // 添加到游戏日志
+            gameData.gameLogs.unshift(
+                `【系统】轮到 ${gameData.players[gameData.currentPlayerIndex].name} 出牌`
+            );
+            
+            renderGame();
+        }
+        
+        // 比大小
+        function compareHands() {
+            const gameData = gameState.gameData;
+            if (!gameData) return;
+            
+            // 第四轮翻开暗牌
+            if (gameData.round === 4) {
+                gameData.publicCards[3].isFaceUp = true;
+                gameData.gameLogs.unshift("【系统】翻开暗牌");
+            }
+            
+            // 模拟比大小结果
+            setTimeout(() => {
+                // 随机生成结果
+                const winnerIndex = Math.floor(Math.random() * 3);
+                const secondIndex = (winnerIndex + 1) % 3;
+                const thirdIndex = (winnerIndex + 2) % 3;
+                
+                // 计算积分
+                const baseScore = gameData.round;
+                gameData.players[winnerIndex].score += baseScore;
+                gameData.players[thirdIndex].score += baseScore;
+                gameData.players[secondIndex].score -= baseScore * 2;
+                
+                // 添加到游戏日志
+                gameData.gameLogs.unshift(
+                    `【系统】本轮结果：`,
+                    `🥇 第一名: ${gameData.players[winnerIndex].name} (+${baseScore}分)`,
+                    `🥈 第二名: ${gameData.players[secondIndex].name} (-${baseScore * 2}分)`,
+                    `🥉 第三名: ${gameData.players[thirdIndex].name} (+${baseScore}分)`
+                );
+                
+                // 重置玩家状态
+                gameData.players.forEach(player => {
+                    player.playedCards = [];
+                    player.isActive = false;
+                });
+                
+                // 激活第一个玩家
+                gameData.players[0].isActive = true;
+                gameData.currentPlayerIndex = 0;
+                
+                renderGame();
+            }, 1000);
+        }
+        
+        // 下一轮
+        function nextRound() {
+            const gameData = gameState.gameData;
+            if (!gameData) return;
+            
+            // 进入下一轮
+            gameData.round++;
+            
+            // 添加到游戏日志
+            gameData.gameLogs.unshift(
+                `【系统】进入第${gameData.round}轮，基础分${gameData.round}分`
+            );
+            
+            // 如果是第2-4轮，每个玩家抽两张牌
+            if (gameData.round >= 2 && gameData.round <= 4) {
+                gameData.players.forEach(player => {
+                    const suits = ["spade", "heart", "diamond", "club"];
+                    const newCards = [
+                        { suit: suits[Math.floor(Math.random() * 4)], value: Math.floor(Math.random() * 13) + 1 },
+                        { suit: suits[Math.floor(Math.random() * 4)], value: Math.floor(Math.random() * 13) + 1 }
+                    ];
+                    player.hand.push(...newCards);
+                });
+                
+                gameData.gameLogs.unshift("【系统】每位玩家抽了两张牌");
+            }
+            
+            renderGame();
+        }
+        
+        // 初始化游戏
+        window.onload = initGame;
+    </script>
+</body>
+</html>
